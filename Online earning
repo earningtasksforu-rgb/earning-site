@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Earn Money App</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js"></script>
+
+<style>
+body{font-family:sans-serif;text-align:center;background:#f2f2f2;}
+.card{background:green;color:white;padding:20px;border-radius:15px;margin:10px;}
+.box{background:white;padding:15px;margin:10px;border-radius:10px;}
+</style>
+</head>
+
+<body>
+
+<h2>💰 Earn Money Platform</h2>
+
+<!-- LOGIN -->
+<div class="box">
+  <input id="email" placeholder="Email"><br>
+  <input id="password" placeholder="Password" type="password"><br>
+  <button onclick="signup()">Signup</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="card">
+  <h3>Points: <span id="points">0</span></h3>
+  <p>100 Points = 20 PKR</p>
+</div>
+
+<!-- TELEGRAM -->
+<div class="box">
+  <a href="https://t.me/whatsappearningupdae" target="_blank">
+    <button onclick="joinTelegram()">Join Telegram</button>
+  </a>
+</div>
+
+<!-- TASK -->
+<div class="box">
+  <button onclick="task()">Complete Task</button>
+</div>
+
+<!-- REFERRAL -->
+<div class="box">
+  <p>Your Referral Link:</p>
+  <input id="refLink" readonly>
+</div>
+
+<!-- WITHDRAW -->
+<div class="box">
+  <select id="method">
+    <option>EasyPaisa</option>
+    <option>JazzCash</option>
+    <option>Nigerian Bank</option>
+  </select><br>
+  <input id="amount" placeholder="Points"><br>
+  <button onclick="withdraw()">Withdraw</button>
+</div>
+
+<script>
+// 🔥 Firebase config (اپنا ڈالنا ہے)
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let userId = "";
+let joined = false;
+
+// SIGNUP
+function signup(){
+  let email = email.value;
+  let password = password.value;
+
+  auth.createUserWithEmailAndPassword(email,password)
+  .then(res=>{
+    userId = res.user.uid;
+
+    db.collection("users").doc(userId).set({
+      points:0,
+      referrals:0
+    });
+
+    alert("Signup Done");
+  });
+}
+
+// LOGIN
+function login(){
+  let email = email.value;
+  let password = password.value;
+
+  auth.signInWithEmailAndPassword(email,password)
+  .then(res=>{
+    userId = res.user.uid;
+    loadData();
+  });
+}
+
+// LOAD DATA
+function loadData(){
+  db.collection("users").doc(userId).get().then(doc=>{
+    document.getElementById("points").innerText = doc.data().points;
+    document.getElementById("refLink").value =
+      location.href + "?ref=" + userId;
+  });
+}
+
+// TELEGRAM
+function joinTelegram(){
+  joined = true;
+}
+
+// TASK
+function task(){
+  if(!joined){
+    alert("Join Telegram First");
+    return;
+  }
+
+  db.collection("users").doc(userId).update({
+    points: firebase.firestore.FieldValue.increment(100)
+  });
+
+  loadData();
+}
+
+// WITHDRAW
+function withdraw(){
+  let amount = document.getElementById("amount").value;
